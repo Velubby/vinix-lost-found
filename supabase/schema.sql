@@ -96,6 +96,10 @@ create unique index if not exists claims_one_active_per_user_item
   on public.claims (item_id, user_id)
   where status in ('diajukan', 'ditinjau', 'disetujui');
 
+create unique index if not exists claims_one_approved_per_item
+  on public.claims (item_id)
+  where status = 'disetujui';
+
 create table if not exists public.report_events (
   id uuid primary key default gen_random_uuid(),
   report_id uuid not null references public.reports(id) on delete cascade,
@@ -568,7 +572,7 @@ security definer
 set search_path = public
 as $$
 declare
-  generated_ticket text;
+  candidate text;
 begin
   new.status := 'diajukan';
   new.reviewed_at := null;
@@ -577,10 +581,13 @@ begin
   new.pickup_location := null;
   new.handed_over_at := null;
 
-  if new.ticket_code is null or btrim(new.ticket_code) = '' then
-    generated_ticket := 'TKT-' || to_char(now() at time zone 'Asia/Jakarta', 'YYMMDD') || '-' || lpad((floor(random() * 9000) + 1000)::text, 4, '0');
-    new.ticket_code := generated_ticket;
-  end if;
+  -- A client-supplied ticket is never trusted. Generate one here and retry on
+  -- collision so every claim gets a unique server-controlled code.
+  loop
+    candidate := 'TKT-' || to_char(now() at time zone 'Asia/Jakarta', 'YYMMDD') || '-' || lpad((floor(random() * 9000) + 1000)::text, 4, '0');
+    exit when not exists (select 1 from public.claims where ticket_code = candidate);
+  end loop;
+  new.ticket_code := candidate;
 
   return new;
 end;
@@ -600,6 +607,37 @@ drop trigger if exists set_claims_approved_at on public.claims;
 create trigger set_claims_approved_at
 before update on public.claims
 for each row execute procedure public.set_claim_approved_at();
+
+-- pickup_at is the requested schedule and is left intact at handover. The
+-- physical handover time is recorded once in handed_over_at, so a second
+-- update (including a direct REST write) cannot overwrite it.
+create or replace function public.guard_claim_handover()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if old.handed_over_at is not null then
+    new.pickup_at := old.pickup_at;
+    if new.handed_over_at is distinct from old.handed_over_at then
+      raise exception 'Serah terima sudah dicatat';
+    end if;
+  end if;
+
+  if new.handed_over_at is distinct from old.handed_over_at
+     and new.handed_over_at is not null
+     and new.status <> 'disetujui' then
+    raise exception 'Hanya klaim disetujui yang dapat diserahkan';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_claim_handover on public.claims;
+create trigger guard_claim_handover
+before update on public.claims
+for each row execute procedure public.guard_claim_handover();
 
 create or replace function public.sync_found_report_update()
 returns trigger
@@ -765,6 +803,9 @@ drop function if exists public.notify_claim_status_changed();
 
 -- Finder-safe claim projection: a finder can read the status of the claim on
 -- the item they handed in without seeing private answers or contact phone.
+-- Dropped first because the return shape changed to include handed_over_at;
+-- CREATE OR REPLACE cannot change an existing function's return type.
+drop function if exists public.get_my_found_report_claim(uuid, text);
 create or replace function public.get_my_found_report_claim(
   p_report_id uuid default null,
   p_ticket_code text default null
@@ -777,6 +818,7 @@ returns table (
   ticket_code text,
   pickup_location text,
   pickup_at timestamptz,
+  handed_over_at timestamptz,
   reviewed_at timestamptz,
   approved_at timestamptz,
   created_at timestamptz,
@@ -796,6 +838,7 @@ as $$
     c.ticket_code,
     c.pickup_location,
     c.pickup_at,
+    c.handed_over_at,
     c.reviewed_at,
     c.approved_at,
     c.created_at,

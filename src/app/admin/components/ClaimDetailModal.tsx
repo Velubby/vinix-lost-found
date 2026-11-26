@@ -92,7 +92,7 @@ export function ClaimDetailModal({
             </p>
             <SummaryRow label="Lokasi">{claim.item?.location}</SummaryRow>
             <SummaryRow label="Status saat ini">
-              {claim.status === 'disetujui' && claim.pickup_at ? 'Sudah diambil' : STATUS_LABELS[claim.status]}
+              {claim.status === 'disetujui' && claim.handed_over_at ? 'Sudah diambil' : STATUS_LABELS[claim.status]}
             </SummaryRow>
           </div>
         </div>
@@ -166,8 +166,8 @@ export function ClaimDetailModal({
                 {claim.pickup_location || DEFAULT_PICKUP_LOCATION}
               </strong>
             </p>
-            {claim.pickup_at ? (
-              <p className="text-success">Diserahkan pada: {formatDate(claim.pickup_at)}</p>
+            {claim.handed_over_at ? (
+              <p className="text-success">Diserahkan pada: {formatDate(claim.handed_over_at)}</p>
             ) : (
               <p>
                 Barang belum diserahkan. Tandai setelah pemohon datang, identitas dicek, dan barang benar-benar diserahkan.
@@ -199,7 +199,7 @@ export function ClaimDetailModal({
             </Button>
           )}
 
-          {claim.status === 'disetujui' && !claim.pickup_at && (
+          {claim.status === 'disetujui' && !claim.handed_over_at && (
             <Button
               variant="primary"
               onClick={() => onMarkHandedOver(claim.id)}

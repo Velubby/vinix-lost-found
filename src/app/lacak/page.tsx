@@ -57,7 +57,7 @@ function getReportProgress(report: Pick<UserReportRow, 'type' | 'status'>, claim
 }
 
 function getClaimProgress(claim: ClaimRow) {
-  const isHandedOver = Boolean(claim.pickup_at);
+  const isHandedOver = Boolean(claim.handed_over_at);
   const isRejected = claim.status === 'ditolak';
   const isClosed = claim.status === 'ditutup';
   const isApproved = claim.status === 'disetujui';
@@ -123,7 +123,7 @@ function getClaimTimeline(claim: ClaimRow) {
   }
 
   if (claim.status === 'disetujui') {
-    const approvedAt = claim.approved_at ?? (claim.pickup_at ? null : claim.updated_at);
+    const approvedAt = claim.approved_at ?? (claim.handed_over_at ? null : claim.updated_at);
     if (approvedAt) {
       timeline.push({
         id: 'claim-approved',
@@ -133,12 +133,12 @@ function getClaimTimeline(claim: ClaimRow) {
       });
     }
 
-    if (claim.pickup_at) {
+    if (claim.handed_over_at) {
       timeline.push({
         id: 'claim-handed-over',
         title: 'Barang sudah diambil',
         description: `Serah terima tiket ${claim.ticket_code} selesai. Simpan tiket ini sebagai bukti pengambilan.`,
-        created_at: claim.pickup_at,
+        created_at: claim.handed_over_at,
       });
     }
   }
@@ -448,10 +448,10 @@ function TrackingContent() {
                   <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatDate(claim.approved_at)}</dd>
                 </div>
               )}
-              {claim.pickup_at && (
+              {claim.handed_over_at && (
                 <div>
                   <dt className="text-xs text-muted">Diambil</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatDate(claim.pickup_at)}</dd>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatDate(claim.handed_over_at)}</dd>
                 </div>
               )}
               {claim.pickup_location && (
@@ -532,7 +532,7 @@ function TrackingContent() {
               <p className="mt-1 text-pretty text-[13px] leading-5 text-body">{description}</p>
               {claim && (
                 <p className="mt-1 text-[13px] leading-5 text-body">
-                  Status klaim: {getClaimStatusLabel(claim.status, claim.pickup_at)} · Tiket pengambilan: <span className="tabular-nums">{claim.ticket_code}</span>{' '}
+                  Status klaim: {getClaimStatusLabel(claim.status, claim.handed_over_at)} · Tiket pengambilan: <span className="tabular-nums">{claim.ticket_code}</span>{' '}
                   <Link href={`/lacak?ticket=${claim.ticket_code}`} className="font-semibold text-accent underline decoration-accent/40 underline-offset-2 transition-colors hover:text-brand">
                     Lihat tiket
                   </Link>

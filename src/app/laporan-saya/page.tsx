@@ -438,7 +438,7 @@ function MyReportsContent() {
                   className="rounded-card border border-line bg-surface p-5 sm:p-6"
                 >
                   {/* Approval notification box */}
-                  {claim.status === 'disetujui' && !claim.pickup_at && (
+                  {claim.status === 'disetujui' && !claim.handed_over_at && (
                     <div className="mb-4 flex items-start gap-3 rounded-surface border border-success/20 bg-success-soft p-4">
                       <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
                       <div className="space-y-0.5">
@@ -452,7 +452,7 @@ function MyReportsContent() {
                     </div>
                   )}
 
-                  {claim.pickup_at && (
+                  {claim.handed_over_at && (
                     <div className="mb-4 flex items-start gap-3 rounded-surface border border-line bg-surface-muted p-4">
                       <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
                       <div className="space-y-0.5">
@@ -460,7 +460,7 @@ function MyReportsContent() {
                           Barang sudah diambil.
                         </strong>
                         <span className="block text-pretty text-[13px] leading-5 text-body">
-                          Serah terima selesai pada {formatDate(claim.pickup_at)}. Simpan tiket ini sebagai bukti pengambilan.
+                          Serah terima selesai pada {formatDate(claim.handed_over_at)}. Simpan tiket ini sebagai bukti pengambilan.
                         </span>
                       </div>
                     </div>
@@ -526,7 +526,7 @@ function MyReportsContent() {
                           className={`inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-[11px] font-semibold ${statusTone.bg} ${statusTone.text} ${statusTone.border}`}
                         >
                           <span className={`size-1.5 rounded-full ${statusTone.dot}`} aria-hidden="true" />
-                          {getClaimStatusLabel(claim.status, claim.pickup_at)}
+                          {getClaimStatusLabel(claim.status, claim.handed_over_at)}
                         </span>
 
                         <span className="text-xs text-muted">

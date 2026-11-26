@@ -40,7 +40,7 @@ export default function DashboardPage() {
         const activeClaims = claims.filter(
           (claim) =>
             (claim.status === 'diajukan' || claim.status === 'ditinjau' || claim.status === 'disetujui') &&
-            !claim.pickup_at
+            !claim.handed_over_at
         );
         setActiveClaimCount(activeClaims.length);
         setLatestReport(report);
@@ -209,7 +209,7 @@ export default function DashboardPage() {
                 <span className="text-sm font-semibold text-ink">{latestClaim.item?.title || 'Barang temuan'}</span>
                 <span className="text-xs text-muted">· Tiket {latestClaim.ticket_code}</span>
                 <span className="rounded-pill border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold tracking-wide text-body">
-                  {getClaimStatusLabel(latestClaim.status, latestClaim.pickup_at)}
+                  {getClaimStatusLabel(latestClaim.status, latestClaim.handed_over_at)}
                 </span>
               </div>
               <p className="mt-0.5 text-pretty text-[13px] leading-5 text-body">

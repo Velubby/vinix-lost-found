@@ -37,6 +37,7 @@ export interface Claim {
   ticket_code: string;
   pickup_location: string | null;
   pickup_at: string | null;
+  handed_over_at?: string | null;
   reviewed_at?: string | null;
   approved_at?: string | null;
   created_at: string;
@@ -164,8 +165,8 @@ const CLAIM_STATUS_TEXT: Record<ClaimStatus, string> = {
   ditutup: 'Ditutup, barang sudah diklaim',
 };
 
-export function getClaimStatusLabel(status: ClaimStatus, pickupAt?: string | null): string {
-  if (status === 'disetujui' && pickupAt) return 'Selesai, sudah diambil';
+export function getClaimStatusLabel(status: ClaimStatus, handedOverAt?: string | null): string {
+  if (status === 'disetujui' && handedOverAt) return 'Selesai, sudah diambil';
   return CLAIM_STATUS_TEXT[status];
 }
 

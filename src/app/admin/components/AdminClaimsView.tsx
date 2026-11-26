@@ -353,7 +353,7 @@ export function AdminClaimsView({
                           {claim.item?.title || 'Barang temuan'}
                         </h2>
                         <Badge variant="status" status={claim.status} dot>
-                          {claim.status === 'disetujui' && claim.pickup_at ? 'Sudah diambil' : STATUS_LABELS[claim.status]}
+                          {claim.status === 'disetujui' && claim.handed_over_at ? 'Sudah diambil' : STATUS_LABELS[claim.status]}
                         </Badge>
                       </div>
 
@@ -429,9 +429,9 @@ export function AdminClaimsView({
                             <strong className="font-semibold text-ink">Lokasi pengambilan:</strong>{' '}
                             {claim.pickup_location}
                           </p>
-                          {claim.pickup_at ? (
+                          {claim.handed_over_at ? (
                             <p className="text-success">
-                              Diserahkan pada: {formatDate(claim.pickup_at)}
+                              Diserahkan pada: {formatDate(claim.handed_over_at)}
                             </p>
                           ) : (
                             <div className="flex flex-wrap items-center gap-2 pt-0.5">

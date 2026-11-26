@@ -37,6 +37,7 @@ export type ClaimRow = {
   ticket_code: string;
   pickup_location: string | null;
   pickup_at: string | null;
+  handed_over_at: string | null;
   reviewed_at: string | null;
   approved_at: string | null;
   created_at: string;
@@ -65,6 +66,7 @@ type FinderClaimRow = {
   ticket_code: string;
   pickup_location: string | null;
   pickup_at: string | null;
+  handed_over_at: string | null;
   reviewed_at: string | null;
   approved_at: string | null;
   created_at: string;
@@ -94,6 +96,7 @@ async function fetchFinderClaim(params: { reportId?: string; ticketCode?: string
     ticket_code: row.ticket_code,
     pickup_location: row.pickup_location,
     pickup_at: row.pickup_at,
+    handed_over_at: row.handed_over_at,
     reviewed_at: row.reviewed_at,
     approved_at: row.approved_at,
     created_at: row.created_at,
@@ -119,7 +122,7 @@ export async function fetchUserReports() {
       .order('created_at', { ascending: false }),
     supabase
       .from('claims')
-      .select('id, user_id, report_id, item_id, status, decision_note, ticket_code, pickup_location, pickup_at, reviewed_at, approved_at, created_at, updated_at, item:items!item_id(id, title, location, image_url, status)')
+      .select('id, user_id, report_id, item_id, status, decision_note, ticket_code, pickup_location, pickup_at, handed_over_at, reviewed_at, approved_at, created_at, updated_at, item:items!item_id(id, title, location, image_url, status)')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false }),
   ]);
@@ -137,6 +140,7 @@ export async function fetchUserReports() {
     ticket_code: string;
     pickup_location: string | null;
     pickup_at: string | null;
+    handed_over_at: string | null;
     reviewed_at: string | null;
     approved_at: string | null;
     created_at: string;
@@ -152,6 +156,7 @@ export async function fetchUserReports() {
     ticket_code: c.ticket_code,
     pickup_location: c.pickup_location,
     pickup_at: c.pickup_at,
+    handed_over_at: c.handed_over_at,
     reviewed_at: c.reviewed_at,
     approved_at: c.approved_at,
     created_at: c.created_at,

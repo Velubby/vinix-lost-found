@@ -557,7 +557,7 @@ export async function markClaimHandedOverAction(input: { claimId: string }): Pro
 
     const { data: claim, error: claimError } = await supabase
       .from('claims')
-      .select('id, status, item_id, report_id, ticket_code, user_id, pickup_at, pickup_location')
+      .select('id, status, item_id, report_id, ticket_code, user_id, pickup_at, handed_over_at, pickup_location')
       .eq('id', parsed.claimId)
       .single();
 
@@ -569,15 +569,29 @@ export async function markClaimHandedOverAction(input: { claimId: string }): Pro
       return { success: false, error: 'Hanya klaim yang disetujui yang dapat ditandai sudah diambil', code: 'INVALID_TRANSITION' };
     }
 
-    const handedOverAt = claim.pickup_at ?? new Date().toISOString();
+    if (claim.handed_over_at) {
+      return { success: false, error: 'Serah terima sudah dicatat untuk klaim ini', code: 'ALREADY_HANDED_OVER' };
+    }
 
-    const { error: updateClaimError } = await supabase
+    // The handover time is the actual pickup moment, not the requested
+    // schedule in pickup_at. Filter on handed_over_at so two nearly
+    // simultaneous requests cannot both succeed: a conditional UPDATE matches
+    // at most one row even under concurrency.
+    const handedOverAt = new Date().toISOString();
+    const { data: handedOverClaim, error: updateClaimError } = await supabase
       .from('claims')
-      .update({ pickup_at: handedOverAt, handed_over_at: handedOverAt, updated_at: handedOverAt })
-      .eq('id', claim.id);
+      .update({ handed_over_at: handedOverAt, updated_at: handedOverAt })
+      .eq('id', claim.id)
+      .eq('status', 'disetujui')
+      .is('handed_over_at', null)
+      .select('id')
+      .maybeSingle();
     if (updateClaimError) {
       console.error('Mark handover claim error:', updateClaimError);
       return { success: false, error: 'Gagal mencatat serah terima', code: 'UPDATE_FAILED' };
+    }
+    if (!handedOverClaim) {
+      return { success: false, error: 'Serah terima sudah dicatat untuk klaim ini', code: 'ALREADY_HANDED_OVER' };
     }
 
     // Approval already closes competing claims, but a direct SQL insert could
@@ -668,6 +682,7 @@ export async function fetchClaimsAction(
         ticket_code,
         pickup_location,
         pickup_at,
+        handed_over_at,
         created_at,
         updated_at,
         item:items!item_id(id, title, location, image_url)
